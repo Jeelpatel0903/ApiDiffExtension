@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>API Diff Tracker — Options</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#1a1d23;--bg2:#22262f;--bg3:#2a2f3a;--border:#373d4e;--border-l:#444b5c;
+      --text:#e2e8f0;--muted:#64748b;--accent:#6366f1;--accent-h:#818cf8;
+      --green:#22c55e;--red:#ef4444;
+    }
+    *{box-sizing:border-box;margin:0;padding:0;}
+    body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:14px;min-height:100vh;}
+    .container{max-width:680px;margin:0 auto;padding:32px 24px;}
+    header{display:flex;align-items:center;gap:10px;margin-bottom:32px;padding-bottom:16px;border-bottom:1px solid var(--border);}
+    header svg{color:var(--accent);}
+    header h1{font-size:20px;font-weight:700;}
+    header p{font-size:12px;color:var(--muted);margin-top:2px;}
+    .section{margin-bottom:28px;background:var(--bg2);border-radius:10px;border:1px solid var(--border);overflow:hidden;}
+    .section-header{padding:14px 18px;border-bottom:1px solid var(--border);background:var(--bg3);}
+    .section-header h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);}
+    .section-body{padding:18px;}
+    .field{margin-bottom:16px;}
+    .field:last-child{margin-bottom:0;}
+    .field label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.4px;}
+    .field input,.field textarea,.field select{
+      width:100%;padding:8px 10px;background:var(--bg3);border:1px solid var(--border);
+      border-radius:6px;color:var(--text);font-size:13px;font-family:'Inter',sans-serif;
+      outline:none;transition:border-color .15s;
+    }
+    .field input:focus,.field textarea:focus{border-color:var(--accent);}
+    .field textarea{resize:vertical;min-height:70px;line-height:1.5;}
+    .field .hint{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5;}
+    .field .toggle-row{display:flex;align-items:center;justify-content:space-between;}
+    .toggle{position:relative;width:40px;height:22px;flex-shrink:0;}
+    .toggle input{opacity:0;width:0;height:0;}
+    .slider{position:absolute;inset:0;background:var(--bg3);border:1px solid var(--border);border-radius:11px;cursor:pointer;transition:.2s;}
+    .slider::before{content:'';position:absolute;width:16px;height:16px;left:2px;top:2px;background:var(--muted);border-radius:50%;transition:.2s;}
+    input:checked+.slider{background:rgba(99,102,241,.2);border-color:var(--accent);}
+    input:checked+.slider::before{transform:translateX(18px);background:var(--accent);}
+    .save-btn{
+      padding:10px 24px;background:var(--accent);color:#fff;border:none;border-radius:6px;
+      font-size:13px;font-weight:600;cursor:pointer;transition:.15s;
+    }
+    .save-btn:hover{background:var(--accent-h);}
+    .toast{position:fixed;bottom:20px;right:20px;padding:10px 16px;background:var(--bg3);
+      border:1px solid var(--border);border-left:3px solid var(--green);border-radius:8px;
+      font-size:12px;color:var(--text);animation:si .2s ease;display:none;}
+    @keyframes si{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>
+    </svg>
+    <div>
+      <h1>API Diff Tracker — Settings</h1>
+      <p>Configure capture behavior, environment detection, and privacy options.</p>
+    </div>
+  </header>
+
+  <!-- Capture Settings -->
+  <div class="section">
+    <div class="section-header"><h2>Capture Settings</h2></div>
+    <div class="section-body">
+      <div class="field">
+        <label>Max Request History</label>
+        <input type="number" id="maxHistory" value="500" min="50" max="2000">
+        <p class="hint">Maximum number of requests to keep in local storage (FIFO). Default: 500.</p>
+      </div>
+      <div class="field">
+        <div class="toggle-row">
+          <div>
+            <label style="margin:0">Auto-detect Environment</label>
+            <p class="hint" style="margin-top:2px">Automatically tag requests with environment (staging/prod/local) based on URL patterns.</p>
+          </div>
+          <label class="toggle"><input type="checkbox" id="autoDetectEnv" checked><span class="slider"></span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label>Filter Methods (captured)</label>
+        <div id="method-checkboxes" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Diff Settings -->
+  <div class="section">
+    <div class="section-header"><h2>Diff Settings</h2></div>
+    <div class="section-body">
+      <div class="field">
+        <label>Global Ignore Paths</label>
+        <textarea id="ignorePaths" placeholder="updatedAt, createdAt, requestId, timestamp"></textarea>
+        <p class="hint">Comma-separated field names to always exclude from diffs (e.g. timestamps that always differ).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Privacy -->
+  <div class="section">
+    <div class="section-header"><h2>Privacy</h2></div>
+    <div class="section-body">
+      <div class="field">
+        <div class="toggle-row">
+          <div>
+            <label style="margin:0">Strip Authorization Headers in Replay</label>
+            <p class="hint" style="margin-top:2px">Remove Authorization headers when replaying requests to prevent accidental token exposure.</p>
+          </div>
+          <label class="toggle"><input type="checkbox" id="stripAuth"><span class="slider"></span></label>
+        </div>
+      </div>
+      <div class="field">
+        <div class="toggle-row">
+          <div>
+            <label style="margin:0">No External Requests</label>
+            <p class="hint" style="margin-top:2px">Free tier: all data stays in your browser. No data is sent to any server.</p>
+          </div>
+          <label class="toggle"><input type="checkbox" id="noExternal" checked disabled><span class="slider"></span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:10px;align-items:center">
+    <button class="save-btn" id="save-btn">Save Settings</button>
+    <button class="save-btn" id="clear-btn" style="background:rgba(239,68,68,.15);color:var(--red);border:1px solid var(--red)">Clear All Data</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">Settings saved!</div>
+<script src="options.js"></script>
+</body>
+</html>

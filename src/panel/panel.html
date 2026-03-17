@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Diff Tracker</title>
+  <link rel="stylesheet" href="panel.css">
+  <!-- jsondiffpatch (empty.js = chalk stub needed by UMD) -->
+  <link rel="stylesheet" href="../../assets/libs/jsondiffpatch.formatters.css">
+  <script src="../../assets/libs/empty.js"></script>
+  <script src="../../assets/libs/jsondiffpatch.umd.slim.min.js"></script>
+  <!-- html2pdf -->
+  <script src="../../assets/libs/html2pdf.bundle.min.js"></script>
+  <!-- Chart.js -->
+  <script src="../../assets/libs/chart.min.js"></script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══════════════════════════════════ TOP BAR ═══ -->
+  <header id="topbar">
+    <div class="logo">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>
+      </svg>
+      API Diff Tracker
+    </div>
+    <div class="sep"></div>
+
+    <button id="capture-toggle" title="Toggle request capture">
+      <span class="dot"></span>
+      <span id="capture-label">Capturing</span>
+    </button>
+
+    <div class="sep"></div>
+    <div class="toolbar-group">
+      <div class="stat-badge" id="req-count-badge">
+        <svg class="icon-xs" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span id="req-count">0</span> requests
+      </div>
+      <div class="stat-badge has-diff" id="diff-stat" style="display:none">
+        <svg class="icon-xs" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        Diff detected
+      </div>
+    </div>
+
+    <div class="sep"></div>
+    <div class="toolbar-group">
+      <button class="toolbar-btn" id="btn-clear" title="Clear all captured requests">
+        <svg class="icon-xs" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        Clear
+      </button>
+      <button class="toolbar-btn primary" id="btn-compare" title="Compare selected requests" disabled>
+        <svg class="icon-xs" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Compare Selected
+      </button>
+    </div>
+
+    <span style="flex:1"></span>
+
+    <div class="toolbar-group">
+      <button class="toolbar-btn" id="btn-show-all-histories" title="Show hidden unchanged fields in diff">Toggle Unchanged</button>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════ LEFT PANEL ═══ -->
+  <aside id="left-panel">
+    <div class="panel-header">
+      <h3>Requests <span class="badge-count" id="visible-count">0</span></h3>
+      <button class="toolbar-btn" id="btn-select-mode" title="Select two requests to compare" style="font-size:9px;padding:2px 7px">Select 2 to Compare</button>
+    </div>
+
+    <div id="request-filters">
+      <div class="search-wrap">
+        <svg class="icon-xs" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="search-input" placeholder="Filter by URL…">
+      </div>
+      <div class="filter-pills" id="method-pills">
+        <span class="pill active" data-method="ALL">ALL</span>
+        <span class="pill" data-method="GET">GET</span>
+        <span class="pill" data-method="POST">POST</span>
+        <span class="pill" data-method="PUT">PUT</span>
+        <span class="pill" data-method="PATCH">PATCH</span>
+        <span class="pill" data-method="DELETE">DELETE</span>
+      </div>
+      <div class="filter-pills" id="status-pills">
+        <span class="pill active" data-status="ALL">All Status</span>
+        <span class="pill" data-status="2xx">2xx</span>
+        <span class="pill" data-status="4xx">4xx</span>
+        <span class="pill" data-status="5xx">5xx</span>
+      </div>
+    </div>
+
+    <div id="request-list">
+      <div class="empty-state" id="empty-requests">
+        <svg width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <p>No requests captured yet.<br>Navigate to a page with JSON APIs.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══════════════════════════════════ CENTER PANEL ═══ -->
+  <main id="center-panel">
+    <div id="diff-header">
+      <div class="diff-selector">
+        <span class="endpoint-label" id="diff-left-label">—</span>
+        <span class="vs-badge">VS</span>
+        <span class="endpoint-label" id="diff-right-label">—</span>
+      </div>
+      <div class="diff-summary-bar" id="diff-summary-bar">
+        <span class="diff-chip chip-nodiff" id="chip-no-diff">No diff selected</span>
+        <span class="diff-chip chip-added"   id="chip-added"   style="display:none">+<span id="cnt-added">0</span></span>
+        <span class="diff-chip chip-removed" id="chip-removed" style="display:none">−<span id="cnt-removed">0</span></span>
+        <span class="diff-chip chip-changed" id="chip-changed" style="display:none">~<span id="cnt-changed">0</span></span>
+      </div>
+    </div>
+
+    <!-- JSONPath + Ignore filters -->
+    <div id="jsonpath-bar">
+      <label>JSONPath:</label>
+      <input type="text" id="jsonpath-input" placeholder="$.data  or  $.users[*].email">
+      <label style="margin-left:8px">Ignore:</label>
+      <input type="text" id="ignore-paths-input" placeholder="updatedAt, createdAt">
+      <button class="toolbar-btn" id="btn-apply-filter" style="margin-left:4px">Apply</button>
+    </div>
+
+    <div id="diff-content">
+      <div id="diff-placeholder">
+        <svg width="56" height="56" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24" style="opacity:0.2">
+          <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <h3>Select Two Requests to Compare</h3>
+        <p>Click a request in the list, then hold <kbd>Ctrl</kbd> and click a second request. Or use "Select 2 to Compare" mode.</p>
+      </div>
+      <div id="diff-output" style="display:none"></div>
+      <div id="schema-drift-section" style="display:none">
+        <h4>⚡ Schema Drift</h4>
+        <div id="drift-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ═══════════════════════════════════ RIGHT PANEL ═══ -->
+  <aside id="right-panel">
+    <div class="tab-bar">
+      <div class="tab active" data-tab="details">Details</div>
+      <div class="tab" data-tab="export">Export</div>
+      <div class="tab" data-tab="envs">Envs</div>
+      <div class="tab" data-tab="saved">Saved</div>
+    </div>
+
+    <!-- Details Tab -->
+    <div class="tab-content active" id="tab-details">
+      <p id="details-empty" style="font-size:11px;color:var(--text-muted);margin-top:8px">Select a request to see details.</p>
+      <div id="details-body" style="display:none">
+        <div class="detail-section">
+          <h4>Request</h4>
+          <div class="detail-row"><span class="detail-key">URL</span><span class="detail-val" id="d-url">—</span></div>
+          <div class="detail-row"><span class="detail-key">Method</span><span class="detail-val" id="d-method">—</span></div>
+          <div class="detail-row"><span class="detail-key">Status</span><span class="detail-val" id="d-status">—</span></div>
+          <div class="detail-row"><span class="detail-key">Env</span><span class="detail-val" id="d-env">—</span></div>
+          <div class="detail-row"><span class="detail-key">Time</span><span class="detail-val" id="d-time">—</span></div>
+        </div>
+        <div class="detail-section">
+          <h4>Response Timing</h4>
+          <div class="timing-bar-wrap">
+            <div class="timing-bar-label"><span id="timing-label">0ms</span><span id="timing-threshold"></span></div>
+            <div class="timing-bar-bg"><div class="timing-bar-fill" id="timing-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="detail-section">
+          <h4>Response Preview</h4>
+          <pre id="response-preview" style="font-size:10px;color:var(--text-secondary);max-height:200px;overflow:auto;background:var(--bg-tertiary);padding:8px;border-radius:4px;white-space:pre-wrap;word-break:break-all"></pre>
+        </div>
+        <div class="detail-section" id="timing-chart-section" style="display:none">
+          <h4>Response Time Trend</h4>
+          <div class="chart-wrap"><canvas id="timing-chart"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Replay section at bottom -->
+      <div id="replay-section">
+        <select class="replay-env-select" id="replay-env-select">
+          <option value="">Replay to same URL</option>
+        </select>
+        <button class="replay-btn" id="btn-replay" disabled>
+          <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.67"/></svg>
+          Replay Request
+        </button>
+      </div>
+    </div>
+
+    <!-- Export Tab -->
+    <div class="tab-content" id="tab-export">
+      <div class="export-group">
+        <h4>Save Diff Snapshot</h4>
+        <div class="save-diff-wrap">
+          <input type="text" id="diff-save-name" placeholder="Name this diff…">
+          <button id="btn-save-diff">Save</button>
+        </div>
+      </div>
+      <hr class="divider">
+      <div class="export-group">
+        <h4>Export Diff Report</h4>
+        <button class="export-btn export-json" id="btn-export-json" disabled>
+          <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Export as JSON
+        </button>
+        <button class="export-btn export-md" id="btn-export-md" disabled>
+          <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Export as Markdown
+        </button>
+        <button class="export-btn export-pdf" id="btn-export-pdf" disabled>
+          <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Export as PDF
+        </button>
+        <button class="export-btn export-copy" id="btn-copy-diff" disabled>
+          <svg class="icon-sm" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy Delta (JSON)
+        </button>
+      </div>
+    </div>
+
+    <!-- Envs Tab -->
+    <div class="tab-content" id="tab-envs">
+      <div class="detail-section">
+        <h4>Environments <button class="toolbar-btn" id="btn-add-env" style="font-size:9px;padding:2px 7px">+ Add</button></h4>
+        <div id="env-list"></div>
+        <div id="add-env-form" class="add-env-form" style="display:none">
+          <input type="text" id="new-env-name" placeholder="Environment name (e.g. Staging)">
+          <input type="text" id="new-env-pattern" placeholder="URL pattern (e.g. staging.myapp.com)">
+          <div style="display:flex;align-items:center;gap:6px">
+            <label style="font-size:10px;color:var(--text-muted)">Color:</label>
+            <input type="color" id="new-env-color" value="#fbbf24" style="width:36px;height:24px;border:none;background:none;cursor:pointer">
+          </div>
+          <div class="add-env-rowbtns">
+            <button class="btn-add-env" id="confirm-add-env">Add</button>
+            <button class="btn-cancel" id="cancel-add-env">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Saved Diffs Tab -->
+    <div class="tab-content" id="tab-saved">
+      <div class="detail-section">
+        <h4>Saved Diffs</h4>
+        <div id="saved-diff-list">
+          <p style="font-size:11px;color:var(--text-muted)">No saved diffs yet.</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- Toast container -->
+<div id="toast-wrap"></div>
+
+<!-- Core scripts -->
+<script src="../core/diff-engine.js"></script>
+<script src="../core/request-replayer.js"></script>
+<script src="../core/export-engine.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

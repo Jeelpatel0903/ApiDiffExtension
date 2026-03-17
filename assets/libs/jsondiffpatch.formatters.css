@@ -1,0 +1,6 @@
+/* jsondiffpatch formatters CSS — overrides applied in panel.css */
+/* This file is intentionally minimal; dark-theme overrides live in panel.css */
+
+.jsondiffpatch-delta { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+.jsondiffpatch-unchanged { display: list-item; }
+.jsondiffpatch-unchanged-inner { display: none; }

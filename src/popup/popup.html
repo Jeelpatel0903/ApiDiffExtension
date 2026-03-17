@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>API Diff Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #1a1d23; --bg2: #22262f; --bg3: #2a2f3a;
+      --border: #373d4e; --text: #e2e8f0; --muted: #64748b;
+      --accent: #6366f1; --accent-h: #818cf8; --green: #22c55e; --red: #ef4444;
+      --font: 'Inter', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 280px; min-height: 180px;
+      background: var(--bg); color: var(--text);
+      font-family: var(--font); font-size: 13px;
+    }
+    header {
+      display: flex; align-items: center; gap: 8px;
+      padding: 12px 14px; background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+    }
+    header svg { color: var(--accent); }
+    header span { font-weight: 700; font-size: 13px; }
+    .body { padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+    .stat-row { display: flex; align-items: center; justify-content: space-between; }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-value { font-size: 13px; font-weight: 600; color: var(--text); }
+
+    .capture-btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      width: 100%; padding: 8px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+      background: rgba(34,197,94,0.12); color: var(--green);
+      border: 1px solid var(--green);
+    }
+    .capture-btn.paused { background: rgba(239,68,68,0.12); color: var(--red); border-color: var(--red); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 1.5s infinite; }
+    .paused .dot { animation: none; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    .devtools-hint {
+      padding: 8px 10px; background: var(--bg3); border-radius: 6px;
+      font-size: 10px; color: var(--muted); line-height: 1.5; text-align: center;
+    }
+    .devtools-hint kbd { background: var(--bg2); border: 1px solid var(--border); border-radius: 3px; padding: 1px 4px; font-size: 9px; }
+    hr { border: none; border-top: 1px solid var(--border); }
+    footer { padding: 8px 14px; font-size: 10px; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+      <polyline points="17 6 23 6 23 12"/>
+    </svg>
+    <span>API Diff Tracker</span>
+  </header>
+
+  <div class="body">
+    <div class="stat-row">
+      <span class="stat-label">Captured Requests</span>
+      <span class="stat-value" id="req-count">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Saved Diffs</span>
+      <span class="stat-value" id="diff-count">—</span>
+    </div>
+
+    <hr>
+
+    <button class="capture-btn" id="toggle-btn">
+      <span class="dot"></span>
+      <span id="toggle-label">Capturing</span>
+    </button>
+
+    <div class="devtools-hint">
+      Open <kbd>F12</kbd> → <strong>API Diff</strong> tab to view captured requests and compare responses.
+    </div>
+  </div>
+
+  <footer>API Response Diff Tracker v1.0.0</footer>
+  <script src="popup.js"></script>
+</body>
+</html>
